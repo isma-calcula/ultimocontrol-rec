@@ -1,0 +1,1433 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Control de Recargas</title>
+    
+    <!-- Icono personalizado para acceso directo -->
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='15' fill='%230066cc'/><rect x='25' y='25' width='50' height='50' rx='5' fill='white'/><circle cx='50' cy='50' r='15' fill='%230066cc' stroke='white' stroke-width='4'/><path d='M35,65 L65,65 L65,35' stroke='white' stroke-width='6' stroke-linecap='round'/></svg>">
+    
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Arial Black', Arial, sans-serif;
+            font-size: 12px;
+            padding: 20px;
+            background-color: #f0f0f0;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        
+        .controls {
+            margin-bottom: 20px;
+            display: flex;
+            gap: 10px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+        
+        button {
+            padding: 8px 16px;
+            font-family: 'Arial Black', Arial, sans-serif;
+            font-size: 12px;
+            cursor: pointer;
+            border: 2px solid #333;
+            background: #fff;
+            border-radius: 4px;
+        }
+        
+        button:hover {
+            background: #f0f0f0;
+        }
+        
+        select {
+            padding: 8px;
+            font-family: 'Arial Black', Arial, sans-serif;
+            font-size: 12px;
+            border: 2px solid #333;
+            border-radius: 4px;
+        }
+        
+        .alerta-facturas {
+            display: none;
+            background-color: #ff4444;
+            color: white;
+            padding: 15px;
+            margin-bottom: 15px;
+            border-radius: 6px;
+            text-align: center;
+            font-size: 16px;
+            font-weight: bold;
+            border: 3px solid #cc0000;
+            box-shadow: 0 4px 8px rgba(255, 68, 68, 0.4);
+            animation: pulse 2s infinite;
+        }
+        
+        .alerta-facturas.visible {
+            display: block;
+        }
+        
+        @keyframes pulse {
+            0%, 100% {
+                box-shadow: 0 4px 8px rgba(255, 68, 68, 0.4);
+            }
+            50% {
+                box-shadow: 0 4px 16px rgba(255, 68, 68, 0.8);
+            }
+        }
+        
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 20px;
+        }
+        
+        tr {
+            height: 35px;
+            max-height: 35px;
+        }
+        
+        td {
+            border: 1px solid #999;
+            padding: 4px 8px;
+            text-align: center;
+            height: 35px;
+            max-height: 35px;
+            min-height: 35px;
+            font-family: 'Arial Black', Arial, sans-serif;
+            position: relative;
+            line-height: 1.2;
+            vertical-align: middle;
+        }
+        
+        /* Primera columna (margen) muy estrecha */
+        td:first-child {
+            width: 16px !important;
+            min-width: 16px !important;
+            max-width: 16px !important;
+            padding: 2px !important;
+            border: none !important;
+            background: transparent !important;
+        }
+        
+        /* TODAS las columnas con ancho uniforme ajustado */
+        td:nth-child(n+2) {
+            min-width: 78px;
+            width: 78px;
+        }
+        
+        /* SEPARADORES ENTRE SECCIONES */
+        .separator-b {
+            border-right: 4px solid white !important;
+            background-color: #f0f0f0;
+            width: 4px !important;
+            min-width: 4px !important;
+            max-width: 4px !important;
+            padding: 0 !important;
+            border-left: none !important;
+            border-top: 1px solid #f0f0f0 !important;
+            border-bottom: 1px solid #f0f0f0 !important;
+        }
+        
+        .separator-pc-telefono {
+            border-right: 4px solid white !important;
+            border-left: 4px solid white !important;
+            background-color: #f0f0f0;
+            width: 4px !important;
+            min-width: 4px !important;
+            max-width: 4px !important;
+            padding: 0 !important;
+            border-top: 1px solid #f0f0f0 !important;
+            border-bottom: 1px solid #f0f0f0 !important;
+        }
+        
+        .separator-telefono-diferencia {
+            border-right: 4px solid white !important;
+            border-left: 4px solid white !important;
+            background-color: #f0f0f0;
+            width: 4px !important;
+            min-width: 4px !important;
+            max-width: 4px !important;
+            padding: 0 !important;
+            border-top: 1px solid #f0f0f0 !important;
+            border-bottom: 1px solid #f0f0f0 !important;
+        }
+        
+        .separator-end {
+            border-left: 4px solid white !important;
+            background-color: #f0f0f0;
+            width: 4px !important;
+            min-width: 4px !important;
+            max-width: 4px !important;
+            padding: 0 !important;
+            border-right: none !important;
+            border-top: 1px solid #f0f0f0 !important;
+            border-bottom: 1px solid #f0f0f0 !important;
+        }
+        
+        .adjacent-to-separator-left {
+            border-right: none !important;
+        }
+        
+        .adjacent-to-separator-right {
+            border-left: none !important;
+        }
+        
+        .editable {
+            min-width: 78px;
+            width: 78px;
+        }
+        
+        .border-box {
+            border: 2px solid #000 !important;
+        }
+        
+        .title {
+            font-size: 16px;
+            font-weight: bold;
+            background: #e0e0e0;
+            padding: 12px;
+            border-width: 2px !important;
+        }
+        
+        .label {
+            font-weight: bold;
+            background: #f5f5f5;
+        }
+        
+        .light-blue {
+            background-color: #ADD8E6;
+            font-weight: bold;
+        }
+        
+        .lime {
+            background-color: #00FF00;
+            font-weight: bold;
+        }
+        
+        .coral {
+            background-color: #FF7F50;
+            font-weight: bold;
+        }
+        
+        .fuchsia {
+            background-color: #FF00FF;
+            font-weight: bold;
+        }
+        
+        .editable {
+            background-color: white;
+            cursor: pointer;
+            border: 3px solid #000 !important;
+            font-weight: bold;
+        }
+        
+        .editable:hover {
+            background-color: #ffffcc;
+        }
+        
+        /* COLOR ROJO para los campos calculados de Dólar (B5-B8) */
+        #B5, #B6, #B7, #B8 {
+            color: #ff0000 !important;
+            font-weight: bold;
+        }
+        
+        /* COLOR ROJO para columna J (Diferencia Dólar) filas 5-8 */
+        #J5, #J6, #J7, #J8 {
+            color: #ff0000 !important;
+            font-weight: bold;
+        }
+        
+        /* COLOR AZUL para columna K (Diferencia Recs) filas 5-8 */
+        #K5, #K6, #K7, #K8 {
+            color: #0000ff !important;
+            font-weight: bold;
+        }
+        
+        /* COLOR ROJO para Facturas Pendientes Tigo (G10) */
+        #G10 {
+            color: #ff0000 !important;
+            font-weight: bold;
+        }
+        
+        /* COLOR AZUL para Facturas Pendientes Claro (H10) */
+        #H10 {
+            color: #0000ff !important;
+            font-weight: bold;
+        }
+        
+        /* COLOR ROJO para Facturas Pendientes Movistar (I10) */
+        #I10 {
+            color: #ff0000 !important;
+            font-weight: bold;
+        }
+        
+        /* COLOR AZUL para subsección S/Proc (E3) */
+        #E3 {
+            color: #0000ff !important;
+            font-weight: bold;
+        }
+        
+        /* COLOR AZUL para celdas de S/Proc (E5, E6, E7, E8) */
+        #E5, #E6, #E7, #E8 {
+            color: #0000ff !important;
+            font-weight: bold;
+        }
+        
+        /* Altura para las celdas de mensaje de diferencia (L5-L8) */
+        #L5, #L6, #L7, #L8 {
+            overflow: hidden;
+        }
+        
+        /* NUEVO: ESTILOS PARA MENSAJES DE CÁLCULO (SOLO RESULTADO) */
+        .mensaje-calculo {
+            font-family: 'Arial Black', Arial, sans-serif;
+            font-weight: bold;
+            font-size: 11px;
+            color: #333333;
+            background-color: #f9f9f9;
+            border: 1px solid #cccccc;
+            border-radius: 3px;
+            padding: 4px 2px;
+            height: 28px;
+            min-height: 28px;
+            line-height: 1.2;
+            text-align: center;
+            word-break: break-word;
+            overflow: hidden;
+        }
+        
+        /* Colores específicos para cada operadora */
+        .mensaje-tigo {
+            color: #cc0000;
+            background-color: #fff5f5;
+            border-color: #ff9999;
+        }
+        
+        .mensaje-claro {
+            color: #0000cc;
+            background-color: #f5f5ff;
+            border-color: #9999ff;
+        }
+        
+        .mensaje-movistar {
+            color: #cc0000;
+            background-color: #fff5f5;
+            border-color: #ff9999;
+        }
+        
+        .mensaje-digicel {
+            color: #006600;
+            background-color: #f5fff5;
+            border-color: #99cc99;
+        }
+        
+        input.cell-input {
+            position: absolute;
+            top: -4px;
+            left: -4px;
+            width: calc(100% + 8px);
+            height: calc(100% + 8px);
+            border: none;
+            text-align: center;
+            font-family: 'Arial Black', Arial, sans-serif;
+            font-size: 14px;
+            padding: 6px;
+            box-sizing: border-box;
+            background-color: white;
+            border: 2px solid #0066cc !important;
+            z-index: 100;
+            box-shadow: 0 0 10px rgba(0, 102, 204, 0.3);
+            border-radius: 4px;
+        }
+        
+        input.cell-input.currency {
+            min-width: 100px;
+            text-align: right;
+            padding-right: 12px;
+        }
+        
+        input.cell-input.number {
+            min-width: 100px;
+            text-align: right;
+            padding-right: 12px;
+        }
+        
+        .currency {
+            text-align: right;
+            padding-right: 12px;
+        }
+        
+        .number {
+            text-align: right;
+            padding-right: 12px;
+        }
+        
+        .border-box {
+            border: 2px solid #000 !important;
+        }
+        
+        .modal-tasas {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.5);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .modal-tasas.visible {
+            display: flex;
+        }
+        
+        .modal-content {
+            background-color: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+            width: 400px;
+            max-width: 90%;
+        }
+        
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #0066cc;
+        }
+        
+        .modal-title {
+            font-size: 18px;
+            font-weight: bold;
+            color: #0066cc;
+        }
+        
+        .close-modal {
+            background: none;
+            border: none;
+            font-size: 24px;
+            cursor: pointer;
+            color: #666;
+            padding: 0;
+            width: 30px;
+            height: 30px;
+        }
+        
+        .close-modal:hover {
+            color: #ff0000;
+        }
+        
+        .tasa-input-group {
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+        }
+        
+        .tasa-label {
+            width: 120px;
+            font-weight: bold;
+            color: #333;
+        }
+        
+        .tasa-input {
+            flex: 1;
+            padding: 8px;
+            border: 2px solid #ccc;
+            border-radius: 4px;
+            font-family: 'Arial Black', Arial, sans-serif;
+            font-size: 14px;
+        }
+        
+        .tasa-input:focus {
+            border-color: #0066cc;
+            outline: none;
+        }
+        
+        .tasa-input.actual {
+            background-color: #f0f8ff;
+            border-color: #0066cc;
+        }
+        
+        .tasa-input-group span {
+            margin-left: 10px;
+            color: #666;
+            font-size: 12px;
+        }
+        
+        .modal-buttons {
+            display: flex;
+            justify-content: flex-end;
+            gap: 10px;
+            margin-top: 25px;
+            padding-top: 15px;
+            border-top: 1px solid #eee;
+        }
+        
+        .btn-guardar {
+            background-color: #0066cc;
+            color: white;
+            border: 2px solid #0066cc;
+        }
+        
+        .btn-guardar:hover {
+            background-color: #0055aa;
+        }
+        
+        .btn-cancelar {
+            background-color: #f0f0f0;
+            color: #333;
+            border: 2px solid #ccc;
+        }
+        
+        .btn-cancelar:hover {
+            background-color: #e0e0e0;
+        }
+        
+        .editing-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.1);
+            z-index: 50;
+            display: none;
+        }
+        
+        .editing-overlay.active {
+            display: block;
+        }
+        
+        tr:nth-child(1) td:nth-child(n+2),
+        tr:nth-child(2) td:nth-child(n+2),
+        tr:nth-child(3) td:nth-child(n+2) {
+            border-width: 2px !important;
+        }
+        
+        tr:nth-child(1) td,
+        tr:nth-child(2) td,
+        tr:nth-child(3) td {
+            text-align: center !important;
+        }
+        
+        .title {
+            min-width: auto;
+            width: auto;
+        }
+        
+        .light-blue[rowspan] {
+            min-width: 78px;
+            width: 78px;
+        }
+        
+        .tasas-indicator {
+            margin-left: auto;
+            padding: 6px 12px;
+            background-color: #f0f8ff;
+            border: 2px solid #0066cc;
+            border-radius: 4px;
+            font-size: 11px;
+            color: #0066cc;
+            cursor: pointer;
+        }
+        
+        .tasas-indicator:hover {
+            background-color: #e0f0ff;
+        }
+
+        #F5, #F6, #F7, #F8 {
+            border: 3px solid #ff0000 !important;
+        }
+        
+        /* Altura específica para la fila 9 (fila de espacio) */
+        tr:nth-child(9) {
+            height: 25px !important;
+            max-height: 25px !important;
+        }
+        
+        tr:nth-child(9) td {
+            height: 25px !important;
+            max-height: 25px !important;
+            min-height: 25px !important;
+        }
+        
+        /* Bordes laterales para campos editables de facturas pendientes (fila 11) */
+        #G10, #H10, #I10, #J10 {
+            border-left: 3px solid #000 !important;
+            border-right: 3px solid #000 !important;
+        }
+
+        /* Resaltado de fila activa durante edición */
+        .fila-activa td {
+            background-color: #ffe600 !important;
+            box-shadow: inset 0 0 0 1px #ccb800;
+            transition: background-color 0.2s ease;
+        }
+        .fila-activa td.light-blue {
+            background-color: #ffd700 !important;
+        }
+        .fila-activa td.editable {
+            background-color: #ffd700 !important;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="controls">
+            <button onclick="borrarDatos()">Borrar Datos</button>
+            <select id="historialSelect" onchange="cargarHistorial()">
+                <option value="actual">Día Actual</option>
+            </select>
+            <div class="tasas-indicator" onclick="abrirModalTasas()">
+                📊 Tasas Actuales
+            </div>
+        </div>
+        
+        <div id="alertaFacturas" class="alerta-facturas">
+            ⚠️ TIENE FACTURAS PENDIENTES ⚠️
+        </div>
+        
+        <table>
+            <tr>
+                <td></td>
+                <td colspan="15" class="title">Control de Recargas</td>
+            </tr>
+            <tr>
+                <td></td>
+                <td class="light-blue adjacent-to-separator-right" rowspan="3">Operadoras</td>
+                <td class="separator-b" rowspan="14"></td>
+                <td colspan="5" class="lime adjacent-to-separator-left">PC</td>
+                <td class="separator-pc-telefono" rowspan="14"></td>
+                <td colspan="2" class="coral">Teléfono</td>
+                <td class="separator-telefono-diferencia" rowspan="14"></td>
+                <td colspan="3" class="fuchsia">Diferencia</td>
+                <td class="separator-end" rowspan="14"></td>
+            </tr>
+            <tr>
+                <td></td>
+                <td colspan="2" class="lime adjacent-to-separator-left">Recs Proc</td>
+                <td colspan="3" class="lime">Total</td>
+                <td colspan="2" class="coral"></td>
+                <td colspan="3" class="fuchsia"></td>
+            </tr>
+            <tr>
+                <td></td>
+                <td class="lime adjacent-to-separator-left">Dólar</td>
+                <td class="lime">Recs</td>
+                <td class="lime" id="E3">S/Proc</td>
+                <td class="lime">Dólar</td>
+                <td class="lime">Recs</td>
+                <td class="coral">Recs</td>
+                <td class="coral">Dólar</td>
+                <td class="fuchsia">Dólar</td>
+                <td class="fuchsia">Recs</td>
+                <td class="fuchsia">Mensaje</td>
+            </tr>
+            
+            <!-- Tigo -->
+            <tr>
+                <td></td>
+                <td class="light-blue adjacent-to-separator-right">Tigo</td>
+                <td class="currency adjacent-to-separator-left" id="B5"></td>
+                <td class="editable" id="C5" onclick="editarCelda('C5')"></td>
+                <td class="number" id="E5"></td>
+                <td class="currency" id="F5"></td>
+                <td class="number" id="G5"></td>
+                <td class="number" id="H5"></td>
+                <td class="editable" id="I5" onclick="editarCelda('I5')"></td>
+                <td class="currency" id="J5"></td>
+                <td class="number" id="K5"></td>
+                <td id="L5"></td>
+            </tr>
+            
+            <!-- Claro -->
+            <tr>
+                <td></td>
+                <td class="light-blue adjacent-to-separator-right">Claro</td>
+                <td class="currency adjacent-to-separator-left" id="B6"></td>
+                <td class="editable" id="C6" onclick="editarCelda('C6')"></td>
+                <td class="number" id="E6"></td>
+                <td class="currency" id="F6"></td>
+                <td class="number" id="G6"></td>
+                <td class="number" id="H6"></td>
+                <td class="editable" id="I6" onclick="editarCelda('I6')"></td>
+                <td class="currency" id="J6"></td>
+                <td class="number" id="K6"></td>
+                <td id="L6"></td>
+            </tr>
+            
+            <!-- Movistar -->
+            <tr>
+                <td></td>
+                <td class="light-blue adjacent-to-separator-right">Movistar</td>
+                <td class="currency adjacent-to-separator-left" id="B7"></td>
+                <td class="editable" id="C7" onclick="editarCelda('C7')"></td>
+                <td class="number" id="E7"></td>
+                <td class="currency" id="F7"></td>
+                <td class="number" id="G7"></td>
+                <td class="number" id="H7"></td>
+                <td class="editable" id="I7" onclick="editarCelda('I7')"></td>
+                <td class="currency" id="J7"></td>
+                <td class="number" id="K7"></td>
+                <td id="L7"></td>
+            </tr>
+            
+            <!-- Digicel -->
+            <tr>
+                <td></td>
+                <td class="light-blue adjacent-to-separator-right">Digicel</td>
+                <td class="currency adjacent-to-separator-left" id="B8"></td>
+                <td class="editable" id="C8" onclick="editarCelda('C8')"></td>
+                <td class="number" id="E8"></td>
+                <td class="currency" id="F8"></td>
+                <td class="number" id="G8"></td>
+                <td class="number" id="H8"></td>
+                <td class="editable" id="I8" onclick="editarCelda('I8')"></td>
+                <td class="currency" id="J8"></td>
+                <td class="number" id="K8"></td>
+                <td id="L8"></td>
+            </tr>
+            
+            <!-- Espacio -->
+            <tr>
+                <td></td>
+                <td class="light-blue adjacent-to-separator-right"></td>
+                <td colspan="5" class="adjacent-to-separator-left"></td>
+                <td colspan="2"></td>
+                <td colspan="3"></td>
+            </tr>
+            
+            <!-- Facturas Pendientes Títulos -->
+            <tr>
+                <td></td>
+                <td class="light-blue adjacent-to-separator-right" colspan="1"></td>
+                <td colspan="5" class="label adjacent-to-separator-left">Facturas Pendientes (sin IVA)</td>
+                <td class="label">Tigo</td>
+                <td class="label">Claro</td>
+                <td class="label">Movistar</td>
+                <td class="label">Digicel</td>
+                <td colspan="2"></td>
+            </tr>
+            
+            <!-- Facturas Pendientes Campos -->
+            <tr>
+                <td></td>
+                <td class="light-blue adjacent-to-separator-right"></td>
+                <td colspan="5" class="adjacent-to-separator-left"></td>
+                <td class="editable border-box" id="G10" onclick="editarCelda('G10')"></td>
+                <td class="editable border-box" id="H10" onclick="editarCelda('H10')"></td>
+                <td class="editable border-box" id="I10" onclick="editarCelda('I10')"></td>
+                <td class="editable border-box" id="J10" onclick="editarCelda('J10')"></td>
+                <td colspan="2"></td>
+            </tr>
+            
+            <!-- NUEVA FILA: Mensajes de Cálculo de Facturas Pendientes -->
+            <tr>
+                <td></td>
+                <td class="light-blue adjacent-to-separator-right"></td>
+                <td colspan="5" class="adjacent-to-separator-left"></td>
+                <td class="mensaje-calculo mensaje-tigo" id="mensajeG10"></td>
+                <td class="mensaje-calculo mensaje-claro" id="mensajeH10"></td>
+                <td class="mensaje-calculo mensaje-movistar" id="mensajeI10"></td>
+                <td class="mensaje-calculo mensaje-digicel" id="mensajeJ10"></td>
+                <td colspan="2"></td>
+            </tr>
+        </table>
+    </div>
+
+    <!-- Modal para editar tasas -->
+    <div id="modalTasas" class="modal-tasas">
+        <div class="modal-content">
+            <div class="modal-header">
+                <div class="modal-title">📊 Configurar Tasas de Conversión</div>
+                <button class="close-modal" onclick="cerrarModalTasas()">&times;</button>
+            </div>
+            
+            <div id="tasaInputs">
+                <!-- Los inputs se generarán dinámicamente -->
+            </div>
+            
+            <div class="modal-buttons">
+                <button class="btn-cancelar" onclick="cerrarModalTasas()">Cancelar</button>
+                <button class="btn-guardar" onclick="guardarTasas()">Guardar Cambios</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Overlay para cuando se está editando -->
+    <div id="editingOverlay" class="editing-overlay" onclick="cancelarEdicionDesdeOverlay()"></div>
+
+    <script>
+        // Tasas de conversión por defecto
+        let tasas = {
+            tigo: 0.0475,
+            claro: 0.0470,
+            movistar: 0.0476,
+            digicel: 0.0470
+        };
+        
+        // Definir el orden de tabulación de las columnas editables
+        const columnasEditables = [
+            ['C5', 'C6', 'C7', 'C8'],     // Columna C (Recs)
+            ['I5', 'I6', 'I7', 'I8'],     // Columna I (Teléfono Dólar)
+            ['G10', 'H10', 'I10', 'J10']  // Facturas pendientes
+        ];
+        
+        let editando = null;
+        
+        // Cargar tasas guardadas al inicio
+        function cargarTasasGuardadas() {
+            const tasasGuardadas = localStorage.getItem('tasas_conversion');
+            if (tasasGuardadas) {
+                try {
+                    const tasasCargadas = JSON.parse(tasasGuardadas);
+                    tasas = { ...tasas, ...tasasCargadas };
+                } catch (e) {
+                    console.error('Error al cargar tasas:', e);
+                }
+            }
+            actualizarIndicadorTasas();
+        }
+        
+        // Actualizar el indicador de tasas en la interfaz
+        function actualizarIndicadorTasas() {
+            const indicator = document.querySelector('.tasas-indicator');
+            if (indicator) {
+                indicator.innerHTML = `📊 Tigo: ${(tasas.tigo * 100).toFixed(4)}% | Claro: ${(tasas.claro * 100).toFixed(4)}%`;
+                indicator.title = `Tigo: ${tasas.tigo}\nClaro: ${tasas.claro}\nMovistar: ${tasas.movistar}\nDigicel: ${tasas.digicel}`;
+            }
+        }
+        
+        // Abrir modal para editar tasas
+        function abrirModalTasas() {
+            const modal = document.getElementById('modalTasas');
+            const inputsContainer = document.getElementById('tasaInputs');
+            
+            // Generar inputs para cada operadora
+            inputsContainer.innerHTML = '';
+            
+            const operadoras = [
+                { id: 'tigo', nombre: 'Tigo', valor: tasas.tigo },
+                { id: 'claro', nombre: 'Claro', valor: tasas.claro },
+                { id: 'movistar', nombre: 'Movistar', valor: tasas.movistar },
+                { id: 'digicel', nombre: 'Digicel', valor: tasas.digicel }
+            ];
+            
+            operadoras.forEach(op => {
+                const div = document.createElement('div');
+                div.className = 'tasa-input-group';
+                
+                const label = document.createElement('label');
+                label.className = 'tasa-label';
+                label.textContent = op.nombre + ':';
+                
+                const input = document.createElement('input');
+                input.type = 'number';
+                input.className = 'tasa-input';
+                input.id = `tasa-${op.id}`;
+                input.value = op.valor;
+                input.step = '0.0001';
+                input.min = '0.01';
+                input.max = '1.0';
+                
+                const span = document.createElement('span');
+                span.textContent = `(${(op.valor * 100).toFixed(4)}%)`;
+                
+                div.appendChild(label);
+                div.appendChild(input);
+                div.appendChild(span);
+                inputsContainer.appendChild(div);
+                
+                // Resaltar si es la tasa actual
+                input.classList.add('actual');
+            });
+            
+            modal.classList.add('visible');
+            
+            // Enfocar el primer input
+            setTimeout(() => {
+                const firstInput = document.getElementById('tasa-tigo');
+                if (firstInput) {
+                    firstInput.focus();
+                    firstInput.select();
+                }
+            }, 100);
+        }
+        
+        // Cerrar modal de tasas
+        function cerrarModalTasas() {
+            document.getElementById('modalTasas').classList.remove('visible');
+        }
+        
+        // Guardar nuevas tasas
+        function guardarTasas() {
+            const nuevasTasas = {};
+            let hayCambios = false;
+            
+            // Obtener valores de los inputs
+            const operadoras = ['tigo', 'claro', 'movistar', 'digicel'];
+            
+            operadoras.forEach(op => {
+                const input = document.getElementById(`tasa-${op}`);
+                if (input) {
+                    const nuevoValor = parseFloat(input.value);
+                    if (!isNaN(nuevoValor) && nuevoValor > 0 && nuevoValor <= 1) {
+                        nuevasTasas[op] = nuevoValor;
+                        if (nuevasTasas[op] !== tasas[op]) {
+                            hayCambios = true;
+                        }
+                    }
+                }
+            });
+            
+            if (hayCambios) {
+                // Actualizar tasas
+                tasas = { ...tasas, ...nuevasTasas };
+                
+                // Guardar en localStorage
+                localStorage.setItem('tasas_conversion', JSON.stringify(tasas));
+                
+                // Recalcular todos los valores
+                calcularTodo();
+                guardarDatos();
+                
+                // Actualizar indicador
+                actualizarIndicadorTasas();
+                
+                alert('✅ Tasas actualizadas correctamente. Todos los cálculos se han actualizado.');
+            }
+            
+            cerrarModalTasas();
+        }
+        
+        // NUEVA FUNCIÓN: Actualizar mensajes de cálculo de facturas pendientes (solo resultado)
+        function actualizarMensajesFacturas() {
+            const valorG10 = getValue('G10');
+            const valorH10 = getValue('H10');
+            const valorI10 = getValue('I10');
+            const valorJ10 = getValue('J10');
+            
+            // Tigo: G10/0.0475 → Solo muestra el resultado
+            if (valorG10 > 0) {
+                const calculo = valorG10 / tasas.tigo;
+                document.getElementById('mensajeG10').textContent = formatNumber(calculo);
+                document.getElementById('mensajeG10').title = `Fórmula: ${formatCurrency(valorG10)} ÷ ${tasas.tigo} = ${formatNumber(calculo)}`;
+            } else {
+                document.getElementById('mensajeG10').textContent = '';
+                document.getElementById('mensajeG10').title = '';
+            }
+            
+            // Claro: H10/0.0470 → Solo muestra el resultado
+            if (valorH10 > 0) {
+                const calculo = valorH10 / tasas.claro;
+                document.getElementById('mensajeH10').textContent = formatNumber(calculo);
+                document.getElementById('mensajeH10').title = `Fórmula: ${formatCurrency(valorH10)} ÷ ${tasas.claro} = ${formatNumber(calculo)}`;
+            } else {
+                document.getElementById('mensajeH10').textContent = '';
+                document.getElementById('mensajeH10').title = '';
+            }
+            
+            // Movistar: I10/0.0476 → Solo muestra el resultado
+            if (valorI10 > 0) {
+                const calculo = valorI10 / tasas.movistar;
+                document.getElementById('mensajeI10').textContent = formatNumber(calculo);
+                document.getElementById('mensajeI10').title = `Fórmula: ${formatCurrency(valorI10)} ÷ ${tasas.movistar} = ${formatNumber(calculo)}`;
+            } else {
+                document.getElementById('mensajeI10').textContent = '';
+                document.getElementById('mensajeI10').title = '';
+            }
+            
+            // Digicel: J10/0.0470 → Solo muestra el resultado
+            if (valorJ10 > 0) {
+                const calculo = valorJ10 / tasas.digicel;
+                document.getElementById('mensajeJ10').textContent = formatNumber(calculo);
+                document.getElementById('mensajeJ10').title = `Fórmula: ${formatCurrency(valorJ10)} ÷ ${tasas.digicel} = ${formatNumber(calculo)}`;
+            } else {
+                document.getElementById('mensajeJ10').textContent = '';
+                document.getElementById('mensajeJ10').title = '';
+            }
+        }
+        
+        // Obtener número de fila a partir del ID (ej: 'C5' → 5)
+        function getFilaNumero(id) {
+            const match = id.match(/\d+/);
+            return match ? parseInt(match[0]) : null;
+        }
+
+        // Resaltar la fila completa durante edición (solo filas 5-8)
+        function resaltarFila(id) {
+            limpiarResaltado();
+            const fila = getFilaNumero(id);
+            if (fila && fila >= 5 && fila <= 8) {
+                // Tabla: tr[0]=título, tr[1]=grupos, tr[2]=sub-grupos, tr[3]=sub-sub, tr[4]=Tigo(5), tr[5]=Claro(6), tr[6]=Movistar(7), tr[7]=Digicel(8)
+                const trIndex = fila - 1; // 0-based: fila 5 → índice 4
+                const filas = document.querySelectorAll('table tr');
+                if (filas[trIndex]) {
+                    filas[trIndex].classList.add('fila-activa');
+                }
+            }
+        }
+
+        function limpiarResaltado() {
+            document.querySelectorAll('table tr.fila-activa').forEach(tr => {
+                tr.classList.remove('fila-activa');
+            });
+        }
+
+        function editarCelda(id) {
+            if (editando) return;
+            
+            const celda = document.getElementById(id);
+            const valorActual = celda.textContent.replace(/[\$,]/g, '').trim();
+            
+            editando = id;
+            
+            // Resaltar la fila activa (solo filas 5-8)
+            resaltarFila(id);
+            
+            // Activar overlay
+            document.getElementById('editingOverlay').classList.add('active');
+            
+            // Guardar el contenido original para restaurar si es necesario
+            const contenidoOriginal = celda.innerHTML;
+            
+            // Crear el input que será más grande que la celda
+            const input = document.createElement('input');
+            input.type = 'number';
+            input.className = 'cell-input';
+            input.id = `input-${id}`;
+            input.value = valorActual;
+            input.step = '0.01';
+            
+            // Agregar clase adicional según el tipo de campo
+            if (id.startsWith('I') || id.startsWith('G') || id.startsWith('H') || id.startsWith('J')) {
+                input.classList.add('currency');
+            } else {
+                input.classList.add('number');
+            }
+            
+            // Limpiar celda y agregar input
+            celda.innerHTML = '';
+            celda.appendChild(input);
+            
+            // Ajustar tamaño del input basado en el contenido
+            setTimeout(() => {
+                input.focus();
+                input.select();
+                
+                // Ajustar ancho según el valor
+                const valorLength = input.value.length;
+                const minWidth = 100;
+                const extraWidth = Math.max(0, (valorLength - 8) * 8);
+                input.style.width = (minWidth + extraWidth) + 'px';
+                input.style.left = (-extraWidth/2 - 4) + 'px';
+            }, 10);
+            
+            // Guardar el contenido original como atributo para poder restaurarlo
+            celda.setAttribute('data-original-content', contenidoOriginal);
+            
+            input.addEventListener('keydown', function(e) {
+                if (e.key === 'Enter') {
+                    guardarCelda(id, true);
+                }
+                if (e.key === 'Escape') {
+                    cancelarEdicion(id);
+                }
+                
+                // Ajustar tamaño mientras se escribe
+                setTimeout(() => {
+                    const valorLength = this.value.length;
+                    const minWidth = 100;
+                    const extraWidth = Math.max(0, (valorLength - 8) * 8);
+                    this.style.width = (minWidth + extraWidth) + 'px';
+                    this.style.left = (-extraWidth/2 - 4) + 'px';
+                }, 10);
+            });
+            
+            input.addEventListener('blur', function() {
+                setTimeout(() => {
+                    if (editando === id) {
+                        guardarCelda(id, false);
+                    }
+                }, 200);
+            });
+        }
+        
+        function cancelarEdicion(id) {
+            if (!editando) return;
+            
+            const celda = document.getElementById(id);
+            const contenidoOriginal = celda.getAttribute('data-original-content');
+            if (contenidoOriginal) {
+                celda.innerHTML = contenidoOriginal;
+            }
+            
+            // Desactivar overlay
+            document.getElementById('editingOverlay').classList.remove('active');
+            
+            limpiarResaltado();
+            editando = null;
+            
+            // Restaurar el evento click
+            if (celda) {
+                celda.onclick = function() { editarCelda(id); };
+            }
+        }
+        
+        function cancelarEdicionDesdeOverlay() {
+            if (editando) {
+                const input = document.getElementById(`input-${editando}`);
+                if (input) {
+                    input.blur();
+                }
+            }
+        }
+        
+        function guardarCelda(id, pasarSiguiente) {
+            if (!editando) return;
+            
+            const celda = document.getElementById(id);
+            const input = document.getElementById(`input-${id}`);
+            
+            if (!input) {
+                document.getElementById('editingOverlay').classList.remove('active');
+                editando = null;
+                return;
+            }
+            
+            const valor = parseFloat(input.value) || 0;
+            
+            if (id.startsWith('I') || id.startsWith('G') || id.startsWith('H') || id.startsWith('J')) {
+                celda.textContent = formatCurrency(valor);
+            } else {
+                celda.textContent = formatNumber(valor);
+            }
+            
+            // Desactivar overlay
+            document.getElementById('editingOverlay').classList.remove('active');
+            
+            limpiarResaltado();
+            
+            // Restaurar el evento click
+            celda.onclick = function() { editarCelda(id); };
+            
+            editando = null;
+            
+            calcularTodo();
+            guardarDatos();
+            
+            // Si se presionó Enter, pasar al siguiente campo editable
+            if (pasarSiguiente) {
+                setTimeout(() => {
+                    pasarAlSiguienteCampo(id);
+                }, 50);
+            }
+        }
+        
+        function pasarAlSiguienteCampo(idActual) {
+            // Encontrar la columna actual y la posición dentro de ella
+            let columnaActual = -1;
+            let posicionActual = -1;
+            
+            for (let i = 0; i < columnasEditables.length; i++) {
+                const columna = columnasEditables[i];
+                const index = columna.indexOf(idActual);
+                if (index !== -1) {
+                    columnaActual = i;
+                    posicionActual = index;
+                    break;
+                }
+            }
+            
+            if (columnaActual === -1) return;
+            
+            const columna = columnasEditables[columnaActual];
+            if (posicionActual + 1 < columna.length) {
+                const siguienteId = columna[posicionActual + 1];
+                setTimeout(() => editarCelda(siguienteId), 10);
+            } else if (columnaActual + 1 < columnasEditables.length) {
+                const siguienteColumna = columnasEditables[columnaActual + 1];
+                if (siguienteColumna.length > 0) {
+                    const siguienteId = siguienteColumna[0];
+                    setTimeout(() => editarCelda(siguienteId), 10);
+                }
+            }
+        }
+        
+        function formatNumber(num) {
+            return num.toFixed(2);
+        }
+        
+        function formatCurrency(num) {
+            return '$' + num.toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+        }
+        
+        function getValue(id) {
+            const elem = document.getElementById(id);
+            if (!elem) return 0;
+            const text = elem.textContent.replace(/[\$,]/g, '').trim();
+            return parseFloat(text) || 0;
+        }
+        
+        function verificarFacturasPendientes() {
+            const g10 = getValue('G10');
+            const h10 = getValue('H10');
+            const i10 = getValue('I10');
+            const j10 = getValue('J10');
+            
+            const tieneFacturas = g10 > 0 || h10 > 0 || i10 > 0 || j10 > 0;
+            
+            const alerta = document.getElementById('alertaFacturas');
+            if (tieneFacturas) {
+                alerta.classList.add('visible');
+            } else {
+                alerta.classList.remove('visible');
+            }
+        }
+        
+        function calcularTodo() {
+            // Calcular campos Dólar (B5-B8): (Recs) × Tasa
+            document.getElementById('B5').textContent = formatCurrency(getValue('C5') * tasas.tigo);
+            document.getElementById('B6').textContent = formatCurrency(getValue('C6') * tasas.claro);
+            document.getElementById('B7').textContent = formatCurrency(getValue('C7') * tasas.movistar);
+            document.getElementById('B8').textContent = formatCurrency(getValue('C8') * tasas.digicel);
+            
+            // E5-E8 (S/Proc)
+            document.getElementById('E5').textContent = formatNumber(getValue('G10') / tasas.tigo);
+            document.getElementById('E6').textContent = formatNumber(getValue('H10') / tasas.claro);
+            document.getElementById('E7').textContent = formatNumber(getValue('I10') / tasas.movistar);
+            document.getElementById('E8').textContent = formatNumber(getValue('J10') / tasas.digicel);
+            
+            // F5-F8 (Total Dólar)
+            const f5 = (getValue('C5') + getValue('E5')) * tasas.tigo;
+            const f6 = (getValue('C6') + getValue('E6')) * tasas.claro;
+            const f7 = (getValue('C7') + getValue('E7')) * tasas.movistar;
+            const f8 = (getValue('C8') + getValue('E8')) * tasas.digicel;
+            
+            document.getElementById('F5').textContent = formatCurrency(f5);
+            document.getElementById('F6').textContent = formatCurrency(f6);
+            document.getElementById('F7').textContent = formatCurrency(f7);
+            document.getElementById('F8').textContent = formatCurrency(f8);
+            
+            // G5-G8 (Total Recs)
+            document.getElementById('G5').textContent = formatNumber(f5 / tasas.tigo);
+            document.getElementById('G6').textContent = formatNumber(f6 / tasas.claro);
+            document.getElementById('G7').textContent = formatNumber(f7 / tasas.movistar);
+            document.getElementById('G8').textContent = formatNumber(f8 / tasas.digicel);
+            
+            // H5-H8 (Teléfono Recs)
+            document.getElementById('H5').textContent = formatNumber(getValue('I5') / tasas.tigo);
+            document.getElementById('H6').textContent = formatNumber(getValue('I6') / tasas.claro);
+            document.getElementById('H7').textContent = formatNumber(getValue('I7') / tasas.movistar);
+            document.getElementById('H8').textContent = formatNumber(getValue('I8') / tasas.digicel);
+            
+            // J5-J8 (Diferencia Dólar) y K5-K8 (Diferencia Recs)
+            calcularDiferencia(5, f5, getValue('I5'), tasas.tigo);
+            calcularDiferencia(6, f6, getValue('I6'), tasas.claro);
+            calcularDiferencia(7, f7, getValue('I7'), tasas.movistar);
+            calcularDiferencia(8, f8, getValue('I8'), tasas.digicel);
+            
+            // NUEVO: Actualizar mensajes de cálculo de facturas pendientes
+            actualizarMensajesFacturas();
+            
+            // Verificar facturas pendientes
+            verificarFacturasPendientes();
+        }
+        
+        function calcularDiferencia(fila, f, i, tasa) {
+            const diff = Math.abs(f - i);
+            const j = document.getElementById('J' + fila);
+            const k = document.getElementById('K' + fila);
+            const l = document.getElementById('L' + fila);
+            
+            if (diff > 0 && diff < 1) {
+                j.textContent = '';
+                k.textContent = '';
+                l.textContent = '';
+            } else if (diff >= 1) {
+                j.textContent = formatCurrency(diff);
+                k.textContent = formatNumber(diff / 0.05);
+                
+                if (f > i) {
+                    l.textContent = 'Desc del Pc';
+                    l.style.fontSize = '';
+                } else if (f < i) {
+                    l.textContent = '📱';
+                    l.style.fontSize = '22px';
+                } else {
+                    l.textContent = '';
+                    l.style.fontSize = '';
+                }
+            } else {
+                j.textContent = '';
+                k.textContent = '';
+                l.textContent = '';
+            }
+        }
+        
+        function guardarDatos() {
+            const datos = {
+                C5: getValue('C5'),
+                C6: getValue('C6'),
+                C7: getValue('C7'),
+                C8: getValue('C8'),
+                I5: getValue('I5'),
+                I6: getValue('I6'),
+                I7: getValue('I7'),
+                I8: getValue('I8'),
+                G10: getValue('G10'),
+                H10: getValue('H10'),
+                I10: getValue('I10'),
+                J10: getValue('J10')
+            };
+            
+            const fecha = obtenerFechaHoy();
+            localStorage.setItem('datos_actual', JSON.stringify(datos));
+            localStorage.setItem('datos_' + fecha, JSON.stringify(datos));
+            
+            actualizarHistorial();
+        }
+        
+        function cargarDatos() {
+            const datosGuardados = localStorage.getItem('datos_actual');
+            
+            if (datosGuardados) {
+                const datos = JSON.parse(datosGuardados);
+                
+                document.getElementById('C5').textContent = formatNumber(datos.C5 || 0);
+                document.getElementById('C6').textContent = formatNumber(datos.C6 || 0);
+                document.getElementById('C7').textContent = formatNumber(datos.C7 || 0);
+                document.getElementById('C8').textContent = formatNumber(datos.C8 || 0);
+                
+                document.getElementById('I5').textContent = formatCurrency(datos.I5 || 0);
+                document.getElementById('I6').textContent = formatCurrency(datos.I6 || 0);
+                document.getElementById('I7').textContent = formatCurrency(datos.I7 || 0);
+                document.getElementById('I8').textContent = formatCurrency(datos.I8 || 0);
+                
+                document.getElementById('G10').textContent = formatCurrency(datos.G10 || 0);
+                document.getElementById('H10').textContent = formatCurrency(datos.H10 || 0);
+                document.getElementById('I10').textContent = formatCurrency(datos.I10 || 0);
+                document.getElementById('J10').textContent = formatCurrency(datos.J10 || 0);
+            } else {
+                inicializarCeldas();
+            }
+            
+            calcularTodo();
+            actualizarHistorial();
+        }
+        
+        function inicializarCeldas() {
+            const celdas = ['C5', 'C6', 'C7', 'C8', 'I5', 'I6', 'I7', 'I8', 'G10', 'H10', 'I10', 'J10'];
+            celdas.forEach(id => {
+                const elem = document.getElementById(id);
+                if (id.startsWith('I') || id.startsWith('G') || id.startsWith('H') || id.startsWith('J')) {
+                    elem.textContent = formatCurrency(0);
+                } else {
+                    elem.textContent = formatNumber(0);
+                }
+            });
+        }
+        
+        function borrarDatos() {
+            if (confirm('¿Estás seguro de que deseas borrar todos los datos?')) {
+                localStorage.removeItem('datos_actual');
+                inicializarCeldas();
+                calcularTodo();
+            }
+        }
+        
+        function obtenerFechaHoy() {
+            const hoy = new Date();
+            return hoy.toISOString().split('T')[0];
+        }
+        
+        function obtenerUltimos5Dias() {
+            const fechas = [];
+            for (let i = 0; i < 5; i++) {
+                const fecha = new Date();
+                fecha.setDate(fecha.getDate() - i);
+                fechas.push(fecha.toISOString().split('T')[0]);
+            }
+            return fechas;
+        }
+        
+        function actualizarHistorial() {
+            const select = document.getElementById('historialSelect');
+            select.innerHTML = '<option value="actual">Día Actual</option>';
+            
+            const fechas = obtenerUltimos5Dias();
+            fechas.forEach(fecha => {
+                const datos = localStorage.getItem('datos_' + fecha);
+                if (datos) {
+                    const option = document.createElement('option');
+                    option.value = fecha;
+                    option.textContent = formatearFecha(fecha);
+                    select.appendChild(option);
+                }
+            });
+        }
+        
+        function formatearFecha(fechaStr) {
+            const fecha = new Date(fechaStr + 'T12:00:00');
+            const opciones = { year: 'numeric', month: 'long', day: 'numeric' };
+            return fecha.toLocaleDateString('es-ES', opciones);
+        }
+        
+        function cargarHistorial() {
+            const select = document.getElementById('historialSelect');
+            const valor = select.value;
+            
+            if (valor === 'actual') {
+                cargarDatos();
+            } else {
+                const datos = localStorage.getItem('datos_' + valor);
+                if (datos) {
+                    const datosHistorial = JSON.parse(datos);
+                    
+                    document.getElementById('C5').textContent = formatNumber(datosHistorial.C5 || 0);
+                    document.getElementById('C6').textContent = formatNumber(datosHistorial.C6 || 0);
+                    document.getElementById('C7').textContent = formatNumber(datosHistorial.C7 || 0);
+                    document.getElementById('C8').textContent = formatNumber(datosHistorial.C8 || 0);
+                    
+                    document.getElementById('I5').textContent = formatCurrency(datosHistorial.I5 || 0);
+                    document.getElementById('I6').textContent = formatCurrency(datosHistorial.I6 || 0);
+                    document.getElementById('I7').textContent = formatCurrency(datosHistorial.I7 || 0);
+                    document.getElementById('I8').textContent = formatCurrency(datosHistorial.I8 || 0);
+                    
+                    document.getElementById('G10').textContent = formatCurrency(datosHistorial.G10 || 0);
+                    document.getElementById('H10').textContent = formatCurrency(datosHistorial.H10 || 0);
+                    document.getElementById('I10').textContent = formatCurrency(datosHistorial.I10 || 0);
+                    document.getElementById('J10').textContent = formatCurrency(datosHistorial.J10 || 0);
+                    
+                    calcularTodo();
+                }
+            }
+        }
+        
+        // Inicializar al cargar la página
+        window.onload = function() {
+            cargarTasasGuardadas();
+            cargarDatos();
+        };
+    </script>
+</body>
+</html>
